@@ -3,6 +3,7 @@
 namespace WhatsAppPHP\Entity;
 
 use DateTime;
+use InvalidArgumentException;
 use WhatsAppPHP\Client;
 use WhatsAppPHP\Util;
 
@@ -17,55 +18,61 @@ class Chat
      * Chat ID / number.
      * @var string
      */
-    public $id;
+    private $id;
 
     /**
      * Contact name.
      * @var string
      */
-    public $name;
+    private $name;
 
     /**
      * Last message date.
      * @var DateTime|string
      */
-    public $date;
+    private $date;
 
     /**
      * Number of unread messages.
      * @var int
      */
-    public $unreadMessages;
+    private $unreadMessages = 0;
 
     /**
-     * Is chat a group?
+     * Is the chat a group?
      * @var bool
      */
-    public $isGroup;
+    private $isGroup = false;
 
     /**
-     * Is chat muted?
+     * Is the chat muted?
      * @var bool
      */
-    public $isMuted;
+    private $isMuted = false;
 
     /**
-     * Is chat read-only?
+     * Is the chat read-only?
      * @var bool
      */
-    public $isReadonly;
+    private $isReadonly = false;
 
     /**
-     * Is chat archived?
+     * Is the chat archived?
      * @var bool
      */
-    public $isArchived;
+    private $isArchived = false;
 
     /**
-     * Is chat pinned?
+     * Is the chat pinned?
      * @var bool
      */
-    public $isPinned;
+    private $isPinned = false;
+
+    /**
+     * Chat profile.
+     * @var Profile|null
+     */
+    private $_profile;
 
     /**
      * Create Chat entity.
@@ -84,13 +91,104 @@ class Chat
     }
 
     /**
+     * Gets the current chat ID.
+     * @return string Chat ID.
+     */
+    public function getId()
+    {
+        return $this->id;
+    }
+
+    /**
+     * Gets the chat contact name.
+     * @return string Contact name.
+     */
+    public function getName()
+    {
+        return $this->name;
+    }
+
+    /**
+     * Gets the chat last message date.
+     * @param string|null $format (Optional) Format the date instance to a date string.
+     * @return DateTime|string Chat last message date.
+     */
+    public function getDate(?string $format = null)
+    {
+        if (!is_null($format)) {
+            return $this->date->format($format);
+        }
+
+        return $this->date;
+    }
+
+    /**
+     * Gets the number of unread messages.
+     * @return int Unread messages.
+     */
+    public function getUnreadMessages()
+    {
+        return $this->unreadMessages;
+    }
+
+    /**
+     * Gets if the chat is a group.
+     * @return bool Is the chat a group?
+     */
+    public function isGroup()
+    {
+        return $this->isGroup;
+    }
+
+    /**
+     * Gets if the chat is muted.
+     * @return bool Is the chat muted?
+     */
+    public function isMuted()
+    {
+        return $this->isMuted;
+    }
+
+    /**
+     * Gets if the chat is read-only.
+     * @return bool Is the chat read-only?
+     */
+    public function isReadOnly()
+    {
+        return $this->isReadonly;
+    }
+
+    /**
+     * Gets if the chat is archived.
+     * @return bool Is the chat archived?
+     */
+    public function isArchived()
+    {
+        return $this->isArchived;
+    }
+
+    /**
+     * Gets if the chat is pinned.
+     * @return bool Is the chat pinned?
+     */
+    public function isPinned()
+    {
+        return $this->isPinned;
+    }
+
+    /**
      * Gets the profile associated with this chat.
      * @return Profile|null Returns the profile if found.
      * @throws RequestException Throws an exception if the request fails.
      */
     public function getProfile()
     {
-        return Client::getInstance()->getProfile($this->id);
+        if (!is_null($this->_profile)) {
+            return $this->_profile;
+        }
+
+        $this->_profile = Client::getInstance()->getProfile($this->getId());
+        return $this->_profile;
     }
 
     /**
@@ -101,18 +199,26 @@ class Chat
      */
     public function getMessages(?int $limit = null)
     {
-        return Client::getInstance()->getMessages($this->id, $limit);
+        return Client::getInstance()->getMessages($this->getId(), $limit);
     }
 
     /**
      * Sends a text message to this chat.
-     * @param string $message Message body.
+     * @param string|Message $message Message body or a message instance created from `Message::create()` method.
      * @return bool Returns true on success, false on failure.
      * @throws RequestException Throws an exception if the request fails.
      */
-    public function sendMessage(string $message)
+    public function sendMessage($message)
     {
-        return Client::getInstance()->sendMessage($this->id, $message);
+        if ($message instanceof Message) {
+            return $message->send($this->getId());
+        }
+
+        if (is_null($message)) {
+            throw new InvalidArgumentException('Message body cannot be null');
+        }
+
+        return Client::getInstance()->sendMessage($this->getId(), $message);
     }
 
     /**
@@ -126,7 +232,7 @@ class Chat
      */
     public function sendLocation(int $latitude, int $longitude, ?string $address = null, ?string $url = null)
     {
-        return Client::getInstance()->sendLocation($this->id, $latitude, $longitude, $address, $url);
+        return Client::getInstance()->sendLocation($this->getId(), $latitude, $longitude, $address, $url);
     }
 
     /**
@@ -143,7 +249,7 @@ class Chat
      */
     public function sendMedia(string $file, ?string $message = null, bool $viewOnce = false, bool $asDocument = false, bool $asVoice = false, bool $asGif = false, bool $asSticker = false)
     {
-        return Client::getInstance()->sendMedia($this->id, $file, $message, $viewOnce, $asDocument, $asVoice, $asGif, $asSticker);
+        return Client::getInstance()->sendMedia($this->getId(), $file, $message, $viewOnce, $asDocument, $asVoice, $asGif, $asSticker);
     }
 
     /**
@@ -179,6 +285,6 @@ class Chat
      */
     public function searchMessages(string $query, ?int $limit = null, ?int $page = null)
     {
-        return Client::getInstance()->searchMessages($query, $this->id, $limit, $page);
+        return Client::getInstance()->searchMessages($query, $this->getId(), $limit, $page);
     }
 }

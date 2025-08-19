@@ -2,6 +2,7 @@
 
 namespace WhatsAppPHP\Entity;
 
+use InvalidArgumentException;
 use WhatsAppPHP\Client;
 use WhatsAppPHP\Exception\DownloadMediaException;
 use WhatsAppPHP\Util;
@@ -17,73 +18,73 @@ class Profile
      * Profile number.
      * @var string
      */
-    public $number;
+    private $number;
 
     /**
      * Profile public name.
      * @var string
      */
-    public $name;
+    private $name;
 
     /**
      * Profile saved contact name, if any.
      * @var string|null
      */
-    public $contactName;
+    private $contactName;
 
     /**
      * Profile short name, if any.
      * @var string|null
      */
-    public $shortname;
+    private $shortname;
 
     /**
      * Profile picture URL, if available.
      * @var string|null
      */
-    public $profilePicture;
+    private $profilePicture;
 
     /**
      * User status, if available.
      * @var string|null
      */
-    public $status;
+    private $status;
 
     /**
      * Is user saved in my contacts?
      * @var bool
      */
-    public $isSaved;
+    private $isSaved = false;
 
     /**
      * Is user blocked?
      * @var bool
      */
-    public $isBlocked;
+    private $isBlocked = false;
 
     /**
      * Is user a business account?
      * @var bool
      */
-    public $isBusiness;
+    private $isBusiness = false;
 
     /**
      * Is user an enterprise account?
      * @var bool
      */
-    public $isEnterprise;
+    private $isEnterprise = false;
 
     /**
      * Is user myself?
      * @var bool
      */
-    public $isMe;
+    private $isMe = false;
 
     /**
      * Is a valid WA user?
      * @var bool
      */
-    public $isValid;
+    private $isValid = false;
 
     /**
      * Create Profile entity.
@@ -98,6 +99,114 @@ class Profile
     }
 
     /**
+     * Gets the profile phone number.
+     * @return string Profile number.
+     */
+    public function getNumber()
+    {
+        return $this->number;
+    }
+
+    /**
+     * Gets the profile public name.
+     * @return string Public name.
+     */
+    public function getName()
+    {
+        return $this->name;
+    }
+
+    /**
+     * Gets the profile saved contact name, if any.
+     * @return string|null Contact name.
+     */
+    public function getContactName()
+    {
+        return $this->contactName;
+    }
+
+    /**
+     * Gets the profile short name, if any.
+     * @return string|null Profile short name.
+     */
+    public function getShortName()
+    {
+        return $this->shortname;
+    }
+
+    /**
+     * Gets the profile picture URL, if available.
+     * @return string|null Profile picture URL.
+     */
+    public function getProfilePictureUrl()
+    {
+        return $this->profilePicture;
+    }
+
+    /**
+     * Gets the profile status, if available.
+     * @return string|null User status.
+     */
+    public function getStatus()
+    {
+        return $this->status;
+    }
+
+    /**
+     * Gets if the user is saved in your phone contacts.
+     * @return bool Is user saved in my contacts?
+     */
+    public function isSaved()
+    {
+        return $this->isSaved;
+    }
+
+    /**
+     * Gets if the user was blocked by me.
+     * @return bool Is user blocked?
+     */
+    public function isBlocked()
+    {
+        return $this->isBlocked;
+    }
+
+    /**
+     * Gets if the profile is a business account.
+     * @return bool Is user a business account?
+     */
+    public function isBusiness()
+    {
+        return $this->isBusiness;
+    }
+
+    /**
+     * Gets if the profile is an enterprise account.
+     * @return bool Is user an enterprise account?
+     */
+    public function isEnterprise()
+    {
+        return $this->isEnterprise;
+    }
+
+    /**
+     * Gets if the profile is from the currently logged in user.
+     * @return bool Is user myself?
+     */
+    public function isMe()
+    {
+        return $this->isMe;
+    }
+
+    /**
+     * Gets if the user is a valid WhatsApp account.
+     * @return bool Is a valid WA user?
+     */
+    public function isValid()
+    {
+        return $this->isValid;
+    }
+
+    /**
      * Gets the messages from this profile.
      * @param int|null $limit (Optional) Maximum number of messages to fetch. Leave blank to get as many as possible.
      * @return Message[] Returns a list of messages.
@@ -105,18 +214,26 @@ class Profile
      */
     public function getMessages(?int $limit = null)
     {
-        return Client::getInstance()->getMessages($this->number, $limit);
+        return Client::getInstance()->getMessages($this->getNumber(), $limit);
     }
 
     /**
      * Sends a text message to this profile.
-     * @param string $message Message body.
+     * @param string|Message $message Message body or a message instance created from `Message::create()` method.
      * @return bool Returns true on success, false on failure.
      * @throws RequestException Throws an exception if the request fails.
      */
-    public function sendMessage(string $message)
+    public function sendMessage($message)
     {
-        return Client::getInstance()->sendMessage($this->number, $message);
+        if ($message instanceof Message) {
+            return $message->send($this->getNumber());
+        }
+
+        if (is_null($message)) {
+            throw new InvalidArgumentException('Message body cannot be null');
+        }
+
+        return Client::getInstance()->sendMessage($this->getNumber(), $message);
     }
 
     /**
@@ -130,7 +247,7 @@ class Profile
      */
     public function sendLocation(int $latitude, int $longitude, ?string $address = null, ?string $url = null)
     {
-        return Client::getInstance()->sendLocation($this->number, $latitude, $longitude, $address, $url);
+        return Client::getInstance()->sendLocation($this->getNumber(), $latitude, $longitude, $address, $url);
     }
 
     /**
@@ -147,7 +264,7 @@ class Profile
      */
     public function sendMedia(string $file, ?string $message = null, bool $viewOnce = false, bool $asDocument = false, bool $asVoice = false, bool $asGif = false, bool $asSticker = false)
     {
-        return Client::getInstance()->sendMedia($this->number, $file, $message, $viewOnce, $asDocument, $asVoice, $asGif, $asSticker);
+        return Client::getInstance()->sendMedia($this->getNumber(), $file, $message, $viewOnce, $asDocument, $asVoice, $asGif, $asSticker);
     }
 
     /**
@@ -177,13 +294,16 @@ class Profile
      * Downloads the profile picture, if available, to the local disk.
      * @param string $path Location folder in where to salve the file.
      * @param string $filename (Optional) Custom filename to set, leave blank to use the original filename.
-     * @return string Returns the downloaded file location.
-     * @throws DownloadMediaException Throws an exception if the profile picture is not available or the download fails.
+     * @return string|null Returns the downloaded file location.
+     * @throws DownloadMediaException Throws an exception if the download fails.
      */
     public function downloadProfilePicture(string $path, ?string $filename = null)
     {
-        if (empty($this->profilePicture)) throw new DownloadMediaException("Profile picture is not available for user {$this->number}.");
-        return Util::downloadFile($this->profilePicture, $path, $filename);
+        if (is_null($this->getProfilePictureUrl())) {
+            return null;
+        }
+
+        return Util::downloadFile($this->getProfilePictureUrl(), $path, $filename);
     }
 
     /**
@@ -196,6 +316,6 @@ class Profile
      */
     public function searchMessages(string $query, ?int $limit = null, ?int $page = null)
     {
-        return Client::getInstance()->searchMessages($query, $this->number, $limit, $page);
+        return Client::getInstance()->searchMessages($query, $this->getNumber(), $limit, $page);
     }
 }

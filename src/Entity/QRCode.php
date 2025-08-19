@@ -16,13 +16,13 @@ class QRCode
      * The raw QR Code value.
      * @var string
      */
-    public $raw;
+    private $raw;
 
     /**
      * QR Code image representation in base64.
      * @var string
      */
-    public $base64;
+    private $base64;
 
     /**
      * Create QR Code entity.
@@ -37,10 +37,28 @@ class QRCode
     }
 
     /**
+     * Gets the raw QR Code value.
+     * @return string QR Code raw.
+     */
+    public function getValue()
+    {
+        return $this->raw;
+    }
+
+    /**
+     * Gets the QR Code image representation in base64.
+     * @return string QR Code Base64.
+     */
+    public function getBase64()
+    {
+        return $this->base64;
+    }
+
+    /**
      * Gets the QR Code image as a binary string representation.
      * @return string Image blob.
      */
-    public function toBlob()
+    public function getBlob()
     {
         $base64String = $this->base64;
 
@@ -64,7 +82,7 @@ class QRCode
         $path = rtrim($path, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
         $fullPath = $path . $filename;
 
-        if (!file_put_contents($fullPath, $this->toBlob())) {
+        if (!file_put_contents($fullPath, $this->getBlob())) {
             throw new DownloadMediaException("Error saving data to file: {$fullPath}");
         }
 
@@ -77,6 +95,6 @@ class QRCode
      */
     public function __toString()
     {
-        return $this->base64;
+        return $this->getBase64();
     }
 }
